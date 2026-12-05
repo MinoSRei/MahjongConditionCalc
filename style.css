@@ -121,6 +121,12 @@ tr.self td { background: var(--self-bg); }
 .cond-table details summary { cursor: pointer; color: var(--accent); font-size: 0.82rem; }
 .cond-table details table { margin-top: 6px; font-size: 0.85rem; }
 
+.cond { color: var(--accent); font-weight: bold; }
+.check-inline { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 4px; font-size: 0.88rem; }
+.patterns td.cond-text { white-space: normal; min-width: 220px; }
+.patterns tr.st-free td { background: var(--ok-bg); }
+.patterns tr.st-ng td { color: var(--muted); }
+
 .matrix td, .matrix th { text-align: center; }
 .matrix td.free { background: var(--ok-bg); color: var(--ok); font-weight: bold; }
 .matrix td.impossible { background: var(--ng-bg); color: var(--ng); }

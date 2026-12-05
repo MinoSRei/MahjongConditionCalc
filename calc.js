@@ -288,7 +288,113 @@
     return { pairs, fixed, byPos, standings, displayRanks: competitionRanks(standings) };
   }
 
-  const api = { payoutGroups, applyRon, applyTsumo, applyRyukyoku, gameResult, rawPoint, round1000, evaluate, allLast, preGame, bonusByPosition };
+  // ---------------------------------------------------------------- 着順パターン別（24通り）
+
+  function permutations(arr) {
+    if (arr.length <= 1) return [arr.slice()];
+    const out = [];
+    arr.forEach((x, k) => {
+      for (const rest of permutations(arr.slice(0, k).concat(arr.slice(k + 1)))) out.push([x].concat(rest));
+    });
+    return out;
+  }
+
+  function combinations(arr, m) {
+    if (m === 0) return [[]];
+    if (arr.length < m) return [];
+    const [head, ...tail] = arr;
+    return combinations(tail, m - 1).map((c) => [head].concat(c)).concat(combinations(tail, m));
+  }
+
+  // 素点の差の制約 s[a] - s[b] >= w と「自分の素点 >= selfMin」、合計点一定のもとで解があるか
+  function jointFeasible(n, self, diffs, selfMin, total) {
+    const INF = Infinity;
+    const d = Array.from({ length: n }, (_, u) => Array.from({ length: n }, (_, v) => (u === v ? 0 : INF)));
+    for (const { a, b, w } of diffs) d[a][b] = Math.min(d[a][b], -w); // s[b] - s[a] <= -w
+    for (let k = 0; k < n; k++)
+      for (let u = 0; u < n; u++)
+        for (let v = 0; v < n; v++)
+          if (d[u][k] + d[k][v] < d[u][v]) d[u][v] = d[u][k] + d[k][v];
+    for (let u = 0; u < n; u++) if (d[u][u] < 0) return false;
+    if (selfMin === -Infinity) return true;
+    // x_i = s_i - s_self の各下限は同時に満たせる。合計一定より s_self = (total - Σx) / 4
+    let sumLo = 0;
+    for (let i = 0; i < n; i++) {
+      if (i === self) continue;
+      const lo = -d[i][self];
+      if (lo === -Infinity) return true;
+      sumLo += lo;
+    }
+    return sumLo <= total - n * selfMin;
+  }
+
+  function preGamePatterns(ctx, pg) {
+    const { rule, self } = ctx;
+    const n = ctx.carry.length;
+    const total = rule.startPts * n;
+    const seatTie = rule.tieRank !== 'split';
+    const pairBy = new Map(pg.pairs.map((p) => [p.q, p]));
+    const fixedBy = new Map(pg.fixed.map((f) => [f.id, f]));
+    const t = ctx.target;
+
+    let candidates;
+    if (t.type === 'beat') candidates = [[t.who]];
+    else if (t.type === 'border') candidates = [['border']];
+    else {
+      const others = [];
+      for (let q = 0; q < n; q++) if (q !== self) others.push('p' + q);
+      (ctx.outside || []).forEach((_, k) => others.push('o' + k));
+      const m = others.length - (t.n - 1);
+      candidates = m <= 0 ? [[]] : combinations(others, m);
+    }
+
+    const results = [];
+    for (const order of permutations([...Array(n).keys()])) {
+      const rankOf = [];
+      order.forEach((p, k) => { rankOf[p] = k; });
+      const i = rankOf[self];
+      const base = [];
+      for (let k = 0; k + 1 < n; k++) {
+        const a = order[k], b = order[k + 1];
+        base.push({ a, b, w: seatTie && a < b ? 0 : 100 });
+      }
+      const options = [];
+      for (const subset of candidates) {
+        const cons = [];
+        const diffs = base.slice();
+        let selfMin = -Infinity, bad = false;
+        for (const id of subset) {
+          if (id[0] === 'p') {
+            const q = Number(id.slice(1));
+            const c = pairBy.get(q).cells[i][rankOf[q]];
+            if (c.kind === 'impossible') { bad = true; break; }
+            if (c.kind === 'need' || c.kind === 'within') {
+              const w = c.kind === 'need' ? c.d : -c.d;
+              cons.push({ key: id, q, d: w });
+              diffs.push({ a: self, b: q, w });
+            }
+          } else {
+            const c = fixedBy.get(id).cells[i];
+            if (c.kind === 'impossible') { bad = true; break; }
+            if (c.kind === 'need') { cons.push({ key: id, id, s: c.s }); selfMin = Math.max(selfMin, c.s); }
+          }
+        }
+        if (bad || !jointFeasible(n, self, diffs, selfMin, total)) continue;
+        options.push(cons);
+      }
+      const status = options.length === 0 ? 'ng' : options.some((o) => o.length === 0) ? 'free' : 'cond';
+      // 他の選択肢の条件を包含するもの（より厳しい組み合わせ）は省く
+      const keys = options.map((o) => new Set(o.map((c) => c.key)));
+      const minimal = options.filter((o, a) => !keys.some((ks, b) => b !== a && ks.size < keys[a].size && [...ks].every((k) => keys[a].has(k))));
+      const seen = new Set();
+      const uniq = minimal.filter((o) => { const k = o.map((c) => c.key).sort().join(','); if (seen.has(k)) return false; seen.add(k); return true; });
+      results.push({ order, selfRank: i + 1, status, options: status === 'cond' ? uniq : [] });
+    }
+    results.sort((a, b) => a.selfRank - b.selfRank);
+    return results;
+  }
+
+  const api = { preGamePatterns, payoutGroups, applyRon, applyTsumo, applyRyukyoku, gameResult, rawPoint, round1000, evaluate, allLast, preGame, bonusByPosition };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.MjCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

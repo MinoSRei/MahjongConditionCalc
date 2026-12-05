@@ -32,6 +32,7 @@
       self: 1,
       target: { type: 'rank', n: 1, who: 'p0', border: 0 },
       mode: 'alllast',
+      pgOnlyPossible: true,
     };
   }
 
@@ -289,6 +290,49 @@
     return `<td>${esc(pairName)}との差<br>${fmtScore(c.d)}点以内</td>`;
   }
 
+  function consText(c) {
+    if (c.id) return `素点 ${fmtScore(c.s)}点以上（${esc(participantName(c.id))}）`;
+    const qn = esc(pName(c.q));
+    if (c.d > 0) return `${qn}に${fmtScore(c.d)}点差以上`;
+    if (c.d === 0) return `${qn}と同点以上`;
+    return `${qn}との差 ${fmtScore(-c.d)}点以内`;
+  }
+
+  function renderPatterns(patterns) {
+    const self = state.self;
+    const only = state.pgOnlyPossible !== false;
+    let h = `<h3>着順パターン別の条件（全${patterns.length}通り）</h3>
+      <p class="hint">最終戦の着順の並びごとに、達成できるかと必要な素点の条件をまとめています。条件が複数ある場合は同時に満たす必要があります。「または」はどちらか一方でよいことを表します。</p>`;
+
+    // 自分の着順ごとの集計
+    h += '<div class="table-wrap"><table><thead><tr><th>自分の着順</th><th class="num">無条件</th><th class="num">条件付き</th><th class="num">不可</th></tr></thead><tbody>';
+    for (let k = 1; k <= 4; k++) {
+      const list = patterns.filter((p) => p.selfRank === k);
+      const cnt = (s) => list.filter((p) => p.status === s).length;
+      h += `<tr><td>${k}着</td><td class="num">${cnt('free')}</td><td class="num">${cnt('cond')}</td><td class="num">${cnt('ng')}</td></tr>`;
+    }
+    h += '</tbody></table></div>';
+
+    h += `<label class="check-inline"><input type="checkbox" data-bind="pgOnlyPossible" ${only ? 'checked' : ''}>達成できる並びだけ表示</label>`;
+    h += '<div class="table-wrap"><table class="patterns"><thead><tr><th>1着</th><th>2着</th><th>3着</th><th>4着</th><th>判定</th><th>必要な条件</th></tr></thead><tbody>';
+    let shown = 0;
+    for (const p of patterns) {
+      if (only && p.status === 'ng') continue;
+      shown++;
+      const names = p.order.map((i) => (i === self ? `<b>${esc(pName(i))}</b>` : esc(pName(i))));
+      const verdict = p.status === 'free' ? '<span class="ok">無条件</span>'
+        : p.status === 'cond' ? '<span class="cond">条件付き</span>' : '<span class="ng">不可</span>';
+      const cond = p.status === 'cond'
+        ? p.options.map((o) => o.map(consText).join('、')).join('<br><span class="muted">または</span> ')
+        : '';
+      h += `<tr class="st-${p.status}">${names.map((x) => `<td>${x}</td>`).join('')}<td>${verdict}</td><td class="cond-text">${cond}</td></tr>`;
+    }
+    if (shown === 0) h += '<tr><td colspan="6" class="ng">達成できる並びはありません</td></tr>';
+    h += '</tbody></table></div>';
+    if (state.rule.rounding !== 'none') h += '<p class="hint">端数処理ありのため、相手との点差は目安です。</p>';
+    return h;
+  }
+
   function renderPreGame() {
     const input = calcInput();
     const r = C.preGame(input);
@@ -303,6 +347,9 @@
       const mustBeat = others - (state.target.n - 1);
       h += `<p>${state.target.n}位以内に入るには、自分以外の ${others} 人のうち <b>${mustBeat} 人以上</b> を上回る必要があります。</p>`;
     }
+
+    h += renderPatterns(C.preGamePatterns(input, r));
+    h += `<h3>相手ごとの詳細</h3><p class="hint">自分と相手1人だけを比べた表です。上のパターン表は、これらを同じ着順の並びで組み合わせたものです。</p>`;
 
     for (const pair of r.pairs) {
       const qn = pName(pair.q);
