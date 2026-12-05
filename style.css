@@ -117,7 +117,7 @@ tr.self td { background: var(--self-bg); }
 .ng { color: var(--ng); font-weight: bold; }
 .muted { color: var(--muted); font-size: 0.85rem; }
 .need { font-weight: bold; font-size: 1.05rem; }
-.cond-table td { vertical-align: top; }
+.cond-table td { vertical-align: top; white-space: normal; }
 .cond-table details summary { cursor: pointer; color: var(--accent); font-size: 0.82rem; }
 .cond-table details table { margin-top: 6px; font-size: 0.85rem; }
 
@@ -126,6 +126,12 @@ tr.self td { background: var(--self-bg); }
 .patterns td.cond-text { white-space: normal; min-width: 220px; }
 .patterns tr.st-free td { background: var(--ok-bg); }
 .patterns tr.st-ng td { color: var(--muted); }
+
+.cond-table th[colspan] { color: var(--text); font-weight: bold; background: var(--accent-soft); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; white-space: normal; }
+.chip { font-size: 0.78rem; padding: 1px 7px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+.chip.on { background: var(--ok-bg); color: var(--ok); font-weight: bold; }
+.chip.off { background: var(--ng-bg); color: var(--ng); opacity: 0.7; }
 
 .matrix td, .matrix th { text-align: center; }
 .matrix td.free { background: var(--ok-bg); color: var(--ok); font-weight: bold; }

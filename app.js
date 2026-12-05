@@ -233,6 +233,49 @@
       <details><summary>${res.status === 'impossible' ? '最高打点' : '必要打点'}でアガった場合の順位表</summary>${standingsTable(res.result)}</details></td></tr>`;
   }
 
+  // 達成できる打点を連続した範囲にまとめる
+  function okRanges(groups) {
+    const ranges = [];
+    let start = -1;
+    groups.forEach((g, k) => {
+      if (g.ok && start < 0) start = k;
+      if (start >= 0 && (!g.ok || k === groups.length - 1)) {
+        ranges.push([start, g.ok ? k : k - 1]);
+        start = -1;
+      }
+    });
+    const last = groups.length - 1;
+    if (ranges.length === 0) return '<span class="ng">どの打点でも未達</span>';
+    if (ranges.length === 1 && ranges[0][0] === 0 && ranges[0][1] === last) return '<span class="ok">どの打点でも達成</span>';
+    return ranges.map(([a, b]) => {
+      const ka = groups[a].group.key, kb = groups[b].group.key;
+      if (a === b) return `<b>${ka}</b> のみ`;
+      if (a === 0) return `<b>${kb}</b> 以下`;
+      if (b === last) return `<b>${ka}</b> 以上`;
+      return `<b>${ka}〜${kb}</b>`;
+    }).join('、') + ' で達成';
+  }
+
+  function renderOtherAgari(others) {
+    const self = state.self;
+    let h = `<section class="card"><h2>他家がアガった場合</h2>
+      <p class="hint">他家のツモ・他家同士の出アガリ（横移動）・自分の放銃で終局したとき、${esc(pName(self))}が目標を達成できる打点の範囲です。積み棒・供託は込みで判定しています。</p>
+      <div class="table-wrap"><table class="cond-table"><thead><tr><th>アガリ</th><th>達成できる打点</th></tr></thead><tbody>`;
+    for (const o of others) {
+      const wn = esc(pName(o.winner));
+      h += `<tr><th colspan="2">${wn}のアガリ${o.winnerIsOya ? ' <span class="muted">（親：連荘の可能性）</span>' : ''}</th></tr>`;
+      for (const c of o.cases) {
+        const label = c.kind === 'tsumo' ? `${wn} ツモ`
+          : c.kind === 'yoko' ? `${wn} ← ${esc(pName(c.loser))}（横移動）`
+          : `${wn} ← ${esc(pName(self))}（放銃）`;
+        const chips = c.groups.map((g) => `<span class="chip ${g.ok ? 'on' : 'off'}" title="${esc(g.group.hands.slice(0, 3).join(' / '))}">${g.group.key}</span>`).join('');
+        h += `<tr><td>${label}</td><td>${okRanges(c.groups)}<details><summary>打点ごとの内訳</summary><div class="chips">${chips}</div></details></td></tr>`;
+      }
+    }
+    h += '</tbody></table></div></section>';
+    return h;
+  }
+
   function renderAllLast() {
     const input = calcInput();
     const r = C.allLast(input);
@@ -276,8 +319,9 @@
     }
     h += '</tbody></table></div></details></section>';
 
+    h += renderOtherAgari(r.others);
     h += `<section class="card"><h2>現在の持ち点で終局した場合</h2>${standingsTable(r.current)}</section>`;
-    h += `<p class="muted">他家のアガリは考慮していません。${selfIsOya ? '親のアガリは連荘となるルールではゲームが続きます。' : ''}</p>`;
+    h += `<p class="muted">${selfIsOya ? '親のアガリは連荘となるルールではゲームが続きます。' : ''}</p>`;
     return h;
   }
 

@@ -223,7 +223,24 @@
     ryukyoku.sort((a, b) => (b.tenpai[self] - a.tenpai[self]) ||
       (a.tenpai.filter(Boolean).length - b.tenpai.filter(Boolean).length));
 
-    return { current, tsumo, rons, ryukyoku, scoreSum: scores.reduce((a, b) => a + b, 0) + 1000 * kyotaku };
+    // 他家のアガリ（ツモ・横移動・自分の放銃）。打点ごとに達成可否を判定（単調ではない）
+    const others = [];
+    for (let w = 0; w < n; w++) {
+      if (w === self) continue;
+      const wOya = w === oya;
+      const cases = [];
+      const tg = payoutGroups(rule, wOya, true);
+      cases.push({ kind: 'tsumo', winner: w, groups: tg.map((g) => ({ group: g, ...evaluate(applyTsumo(scores, w, oya, g.pay, honba, kyotaku), ctx) })) });
+      const rg = payoutGroups(rule, wOya, false);
+      for (let l = 0; l < n; l++) {
+        if (l === w) continue;
+        cases.push({ kind: l === self ? 'houju' : 'yoko', winner: w, loser: l,
+          groups: rg.map((g) => ({ group: g, ...evaluate(applyRon(scores, w, l, g.pay, honba, kyotaku), ctx) })) });
+      }
+      others.push({ winner: w, winnerIsOya: wOya, cases });
+    }
+
+    return { current, tsumo, rons, ryukyoku, others, scoreSum: scores.reduce((a, b) => a + b, 0) + 1000 * kyotaku };
   }
 
   // ---------------------------------------------------------------- 最終戦前の着順条件
