@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>麻雀 条件計算ツール</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>麻雀 条件計算ツール</h1>
+    <p>引継ぎポイントと現在の状況から、目標を達成するための条件を計算します。入力内容はこのブラウザに自動保存されます。</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>ルール</h2>
+      <div class="fields">
+        <label class="wide">プリセット
+          <select id="preset" data-bind="rule.preset"></select>
+        </label>
+        <label>配給原点
+          <input type="number" step="1000" data-bind="rule.startPts">
+        </label>
+        <label>返し点
+          <input type="number" step="1000" data-bind="rule.returnPts">
+        </label>
+        <div class="readout">オカ（トップ）<b id="okaView"></b></div>
+      </div>
+      <div class="fields">
+        <label>1着 順位点<input type="number" step="0.1" data-bind="rule.uma.0"></label>
+        <label>2着 順位点<input type="number" step="0.1" data-bind="rule.uma.1"></label>
+        <label>3着 順位点<input type="number" step="0.1" data-bind="rule.uma.2"></label>
+        <label>4着 順位点<input type="number" step="0.1" data-bind="rule.uma.3"></label>
+      </div>
+
+      <details class="more">
+        <summary>計算方法の詳細設定</summary>
+        <div class="fields">
+          <label>素点の端数処理
+            <select data-bind="rule.rounding">
+              <option value="none">しない（100点単位 = 小数第1位）</option>
+              <option value="gosha">五捨六入</option>
+              <option value="shisha">四捨五入</option>
+              <option value="floor">切り捨て</option>
+              <option value="ceil">切り上げ</option>
+            </select>
+          </label>
+          <label>端数処理の対象
+            <select data-bind="rule.roundTarget">
+              <option value="raw">持ち点そのもの</option>
+              <option value="diff">返し点との差</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" data-bind="rule.zeroSum">端数処理時、トップは他3人の合計の符号反転にする</label>
+        </div>
+        <div class="fields">
+          <label>試合内で同点のとき
+            <select data-bind="rule.tieRank">
+              <option value="seat">上家取り（起家に近い方が上位）</option>
+              <option value="split">同順位（順位点・オカを等分）</option>
+            </select>
+          </label>
+          <label>総合ポイントが同点のとき
+            <select data-bind="rule.totalTie">
+              <option value="ng">目標未達とみなす</option>
+              <option value="ok">目標達成とみなす</option>
+            </select>
+          </label>
+          <label>オーラス流局時の供託
+            <select data-bind="rule.ryukyokuKyotaku">
+              <option value="top">トップが取得</option>
+              <option value="none">誰も取得しない</option>
+            </select>
+          </label>
+        </div>
+        <div class="fields">
+          <label class="check"><input type="checkbox" data-bind="rule.kiriageMangan">切り上げ満貫（4翻30符・3翻60符を満貫）</label>
+          <label class="check"><input type="checkbox" data-bind="rule.doubleYakuman">ダブル役満まで考慮</label>
+        </div>
+        <p class="hint">端数処理は絶対値に対して行います（例: 切り捨てで −4,700 → −4,000）。</p>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>プレイヤー</h2>
+      <p class="hint">起家から順に入力してください（同点時の上家取りに使います）。持ち点は、すでに出ているリーチ棒を差し引いた点数です。</p>
+      <div class="table-wrap">
+        <table class="input-table">
+          <thead><tr><th>席</th><th>名前</th><th>引継ぎpt</th><th>現在の持ち点</th></tr></thead>
+          <tbody id="playerRows"></tbody>
+        </table>
+      </div>
+
+      <h3>卓外のプレイヤー（任意）</h3>
+      <p class="hint">別卓などポイントが確定している相手。総合順位の判定に含めます。</p>
+      <div class="table-wrap">
+        <table class="input-table">
+          <thead><tr><th>名前</th><th>確定pt</th><th></th></tr></thead>
+          <tbody id="outsideRows"></tbody>
+        </table>
+      </div>
+      <button type="button" id="addOutside" class="sub">＋ 卓外プレイヤーを追加</button>
+    </section>
+
+    <section class="card">
+      <h2>目標</h2>
+      <div class="fields">
+        <label>条件を調べるプレイヤー
+          <select id="selfSelect" data-bind="self" data-type="num"></select>
+        </label>
+        <label>目標
+          <select id="targetType" data-bind="target.type">
+            <option value="rank">総合順位で◯位以内</option>
+            <option value="beat">特定のプレイヤーより上</option>
+            <option value="border">総合ポイントが◯pt以上</option>
+          </select>
+        </label>
+        <label data-show="rank">順位
+          <select id="targetRank" data-bind="target.n" data-type="num"></select>
+        </label>
+        <label data-show="beat">相手
+          <select id="targetWho" data-bind="target.who"></select>
+        </label>
+        <label data-show="border">ボーダー(pt)
+          <input type="number" step="0.1" data-bind="target.border">
+        </label>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button type="button" data-mode="alllast">オーラスの条件</button>
+      <button type="button" data-mode="pregame">最終戦前の着順条件</button>
+    </nav>
+
+    <section class="card" id="situation" data-show-mode="alllast">
+      <h2>オーラスの状況</h2>
+      <div class="fields">
+        <label>親
+          <select id="oyaSelect" data-bind="oya" data-type="num"></select>
+        </label>
+        <label>本場<input type="number" min="0" step="1" data-bind="honba"></label>
+        <label>供託（リーチ棒の本数）<input type="number" min="0" step="1" data-bind="kyotaku"></label>
+      </div>
+    </section>
+
+    <div id="results"></div>
+  </main>
+
+  <footer>
+    <p>4人打ちのみ対応。オーラスの条件は「この局で終局した」と仮定して判定します（親のアガリ・テンパイによる連荘は考慮しません）。</p>
+  </footer>
+
+  <script src="calc.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

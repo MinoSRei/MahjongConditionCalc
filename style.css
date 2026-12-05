@@ -1,0 +1,128 @@
+:root {
+  --bg: #f4f5f2;
+  --card: #ffffff;
+  --text: #1d2420;
+  --muted: #66706a;
+  --line: #d9ddd8;
+  --accent: #1f6f4a;
+  --accent-soft: #e3f1e9;
+  --ok: #1f7a45;
+  --ok-bg: #e2f4e8;
+  --ng: #b2382f;
+  --ng-bg: #fbe7e4;
+  --warn-bg: #fff4d6;
+  --self-bg: #fffbe6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151917;
+    --card: #1e2421;
+    --text: #e4e8e5;
+    --muted: #9aa39e;
+    --line: #36403b;
+    --accent: #5cc08d;
+    --accent-soft: #23362c;
+    --ok: #6fd39a;
+    --ok-bg: #1e3a2a;
+    --ng: #f08b80;
+    --ng-bg: #3d2320;
+    --warn-bg: #3a3218;
+    --self-bg: #33301c;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+header, main, footer { max-width: 980px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 24px; }
+h1 { font-size: 1.5rem; margin: 0 0 4px; }
+h2 { font-size: 1.1rem; margin: 0 0 12px; }
+h3 { font-size: 1rem; margin: 18px 0 4px; }
+header p, footer p, .hint { color: var(--muted); font-size: 0.85rem; margin: 4px 0 10px; }
+footer { padding-bottom: 40px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 18px;
+  margin: 14px 0;
+}
+
+.fields { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; margin-bottom: 10px; }
+.fields label { display: flex; flex-direction: column; font-size: 0.82rem; color: var(--muted); gap: 3px; }
+.fields label.wide { flex-basis: 100%; }
+.fields label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: 0.88rem; }
+.readout { font-size: 0.82rem; color: var(--muted); }
+.readout b { display: block; color: var(--text); font-size: 1rem; padding: 5px 0; }
+
+input, select, button { font: inherit; color: inherit; }
+input[type="number"], input[type="text"], select {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 8px;
+  min-width: 0;
+}
+input[type="number"] { width: 110px; text-align: right; }
+.fields label.wide select { max-width: 420px; }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+button.sub {
+  background: transparent;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  padding: 4px 10px;
+  color: var(--accent);
+  cursor: pointer;
+  margin-top: 6px;
+}
+button.del { background: transparent; border: none; color: var(--ng); cursor: pointer; }
+
+details.more summary { cursor: pointer; color: var(--accent); margin: 6px 0 10px; }
+
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; white-space: nowrap; }
+th { font-size: 0.8rem; color: var(--muted); font-weight: normal; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.input-table td input[type="text"] { width: 140px; }
+tr.self td { background: var(--self-bg); }
+
+.tabs { display: flex; gap: 6px; margin-top: 22px; }
+.tabs button {
+  flex: 1;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 8px;
+  padding: 9px;
+  cursor: pointer;
+}
+.tabs button.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: bold; }
+
+.banner { border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-weight: bold; }
+.banner.ok { background: var(--ok-bg); color: var(--ok); }
+.banner.ng { background: var(--ng-bg); color: var(--ng); }
+.banner.warn { background: var(--warn-bg); font-weight: normal; }
+
+.ok { color: var(--ok); font-weight: bold; }
+.ng { color: var(--ng); font-weight: bold; }
+.muted { color: var(--muted); font-size: 0.85rem; }
+.need { font-weight: bold; font-size: 1.05rem; }
+.cond-table td { vertical-align: top; }
+.cond-table details summary { cursor: pointer; color: var(--accent); font-size: 0.82rem; }
+.cond-table details table { margin-top: 6px; font-size: 0.85rem; }
+
+.matrix td, .matrix th { text-align: center; }
+.matrix td.free { background: var(--ok-bg); color: var(--ok); font-weight: bold; }
+.matrix td.impossible { background: var(--ng-bg); color: var(--ng); }
+.matrix td.none { color: var(--muted); }
+.matrix th.rowhead { text-align: left; }
